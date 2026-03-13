@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🌤️ Async Weather Tracker</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 28px;
+            font-weight: 700;
+        }
+
+        .search-section {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 15px 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            border-color: #ff9500;
+        }
+
+        button {
+            padding: 15px 25px;
+            background: #ff9500;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: 0.3s, transform 0.2s;
+        }
+
+        button:hover {
+            background: #f57c00;
+            transform: translateY(-2px);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .weather-info {
+            background: rgba(102, 126, 234, 0.1);
+            border-radius: 16px;
+            padding: 30px;
+            text-align: center;
+            display: none;
+        }
+
+        .weather-info.show {
+            display: block;
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .city {
+            font-size: 28px;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .temp {
+            font-size: 64px;
+            font-weight: 300;
+            color: #ff9500;
+            margin-bottom: 10px;
+        }
+
+        .description {
+            font-size: 20px;
+            color: #666;
+            margin-bottom: 20px;
+            text-transform: capitalize;
+        }
+
+        .details {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 20px;
+        }
+
+        .detail {
+            text-align: center;
+        }
+
+        .detail-icon {
+            font-size: 24px;
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .detail-value {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .detail-label {
+            font-size: 12px;
+            color: #888;
+            text-transform: uppercase;
+        }
+
+        .loading {
+            text-align: center;
+            color: #666;
+            font-style: italic;
+        }
+
+        .error {
+            color: #e74c3c;
+            text-align: center;
+            display: none;
+        }
+
+        .error.show {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🌤️ Async Weather Tracker</h1>
+
+        <div class="search-section">
+            <input type="text" id="cityInput" placeholder="Search city...">
+            <button onclick="getWeather()">Search</button>
+        </div>
+
+        <div class="error" id="errorMsg"></div>
+
+        <div class="weather-info" id="weatherInfo">
+            <div class="city" id="city"></div>
+            <div class="temp" id="temp">--</div>
+            <div class="description" id="description"></div>
+            <div class="details">
+                <div class="detail">
+                    <span class="detail-icon">💨</span>
+                    <span class="detail-value" id="wind">--</span>
+                    <span class="detail-label">Wind</span>
+                </div>
+                <div class="detail">
+                    <span class="detail-icon">☁️</span>
+                    <span class="detail-value" id="humidity">--</span>
+                    <span class="detail-label">Humidity</span>
+                </div>
+                <div class="detail">
+                    <span class="detail-icon">🌡️</span>
+                    <span class="detail-value" id="pressure">--</span>
+                    <span class="detail-label">Pressure</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+<script>
+    const API_KEY = '42b00ca05e868fad7f1bac0e292c332d';
+    const API_URL = 'https://api.openweathermap.org/data/2.5/weather';
+
+    async function getWeather(city = 'Gurugram') {
+        const cityInput = document.getElementById('cityInput').value.trim() || city;
+        const weatherInfo = document.getElementById('weatherInfo');
+        const errorMsg = document.getElementById('errorMsg');
+        const loadingEl = document.querySelector('.loading');
+
+        errorMsg.classList.remove('show');
+        weatherInfo.classList.remove('show');
+
+        try {
+            const url = `${API_URL}?q=${encodeURIComponent(cityInput)}&appid=${API_KEY}&units=metric`;
+            const response = await fetch(url);
+
+            if (!response.ok) {
+                throw new Error(`City not found: ${cityInput}`);
+            }
+
+            const data = await response.json();
+            displayWeather(data);
+
+        } catch (error) {
+            errorMsg.textContent = error.message;
+            errorMsg.classList.add('show');
+        }
+    }
+
+    function displayWeather(data) {
+        document.getElementById('city').textContent = data.name;
+        document.getElementById('temp').textContent = `${Math.round(data.main.temp)}°C`;
+        document.getElementById('description').textContent = data.weather[0].description;
+        document.getElementById('wind').textContent = `${data.wind.speed} m/s`;
+        document.getElementById('humidity').textContent = `${data.main.humidity}%`;
+        document.getElementById('pressure').textContent = `${data.main.pressure} hPa`;
+
+        document.getElementById('weatherInfo').classList.add('show');
+    }
+
+    document.getElementById('cityInput').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+            getWeather();
+        }
+    });
+
+    window.onload = () => getWeather('Gurugram');
+</script>
+       
+</body>
+</html>
